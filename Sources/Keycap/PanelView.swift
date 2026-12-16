@@ -216,7 +216,6 @@ struct PanelView: View {
                 Spacer()
 
                 Button("Quit Keycap") {
-                    store.clearOnQuit()
                     NSApp.terminate(nil)
                 }
                 .buttonStyle(.borderless)

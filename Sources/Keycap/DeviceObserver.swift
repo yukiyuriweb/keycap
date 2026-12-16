@@ -17,6 +17,7 @@ final class DeviceObserver {
     }
 
     func start() {
+        stop()
         startWakeObserver()
         startHIDMatchingObserver()
     }
@@ -54,11 +55,11 @@ final class DeviceObserver {
     }
 
     private func startHIDMatchingObserver() {
+        guard let matching = IOServiceMatching("IOHIDDevice") else { return }
         guard let port = IONotificationPortCreate(kIOMainPortDefault) else { return }
         notificationPort = port
         IONotificationPortSetDispatchQueue(port, DispatchQueue.main)
 
-        guard let matching = IOServiceMatching("IOHIDDevice") else { return }
         let refcon = Unmanaged.passUnretained(self).toOpaque()
 
         let callback: IOServiceMatchingCallback = { refcon, iterator in

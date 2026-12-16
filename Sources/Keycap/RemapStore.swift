@@ -27,6 +27,7 @@ final class RemapStore: ObservableObject {
     private let defaults: UserDefaults
     private let applier: any KeyMappingApplier
     private var deviceObserver: DeviceObserver?
+    private var hasClearedOnQuit = false
 
     init(
         defaults: UserDefaults = .standard,
@@ -43,8 +44,7 @@ final class RemapStore: ObservableObject {
         }
 
         if let data = defaults.data(forKey: Self.rulesKey),
-           let decoded = try? JSONDecoder().decode([KeyMappingRule].self, from: data),
-           !decoded.isEmpty
+           let decoded = try? JSONDecoder().decode([KeyMappingRule].self, from: data)
         {
             self.rules = decoded
         } else {
@@ -86,11 +86,19 @@ final class RemapStore: ObservableObject {
     }
 
     func clearOnQuit() {
+        guard !hasClearedOnQuit else { return }
+        hasClearedOnQuit = true
         deviceObserver?.stop()
         try? applier.apply(rules: [])
     }
 
     func addRule(source: KeyDefinition, destination: KeyDefinition) {
+        guard source.usage != destination.usage else { return }
+        if let index = rules.firstIndex(where: { $0.sourceUsage == source.usage }) {
+            rules[index].destinationUsage = destination.usage
+            rules[index].isEnabled = true
+            return
+        }
         let rule = KeyMappingRule(
             sourceUsage: source.usage,
             destinationUsage: destination.usage,

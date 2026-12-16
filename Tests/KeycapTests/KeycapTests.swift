@@ -71,8 +71,40 @@ struct KeycapTests {
         #expect(store.activeRuleCount == 2)
         #expect(mock.appliedHistory.last?.count == 2)
 
-        // Clear on quit
+        // Clear on quit is idempotent
         store.clearOnQuit()
+        let countAfterFirstClear = mock.appliedHistory.count
         #expect(mock.appliedHistory.last?.isEmpty == true)
+        store.clearOnQuit()
+        #expect(mock.appliedHistory.count == countAfterFirstClear)
+    }
+
+    @Test("RemapStore preserves empty rules across restarts and prevents duplicate or self mappings")
+    @MainActor
+    func emptyPersistenceAndDeduplication() {
+        let suiteName = "local.keycap.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let mock = MockApplier()
+        let store = RemapStore(defaults: defaults, applier: mock, observeDevices: false)
+
+        // Ignore self-mapping
+        store.addRule(source: .rightOption, destination: .rightOption)
+        #expect(store.rules.count == 1)
+
+        // Updating an existing source key replaces its destination instead of duplicating
+        let rightArrow = KeyDefinition.lookup(0x70000004F)
+        store.addRule(source: .rightOption, destination: rightArrow)
+        #expect(store.rules.count == 1)
+        #expect(store.rules[0].destinationUsage == rightArrow.usage)
+
+        // Removing all rules persists an empty list across restarts
+        store.removeRule(id: store.rules[0].id)
+        #expect(store.rules.isEmpty)
+
+        let restarted = RemapStore(defaults: defaults, applier: mock, observeDevices: false)
+        #expect(restarted.rules.isEmpty)
+        #expect(restarted.activeRuleCount == 0)
     }
 }
