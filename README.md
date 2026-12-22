@@ -9,7 +9,7 @@ A lightweight macOS menu bar utility for 1-to-1 key remapping built on `hidutil`
 
 ## Requirements
 
-- macOS 26.0 or later
+- macOS 27.0 or later
 - Swift 6.2 / Xcode
 
 ## Build & Install
